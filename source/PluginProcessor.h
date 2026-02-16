@@ -43,40 +43,40 @@ namespace Parameters
     constexpr auto characterMin = 0.0f;
     constexpr auto characterMax = 1.0f;
 
+    // Emphasis: List of different EQ-curves for pre-emphasis and post-emphasis
+    constexpr auto emphasisId = "emphasis";
+    constexpr auto emphasisName = "Emphasis";
+    constexpr auto emphasisDefault = 0;
+    constexpr auto emphasisMin = 0;
+    constexpr auto emphasisMax = 9;
+
     // Drive: Adjust the input-gain and mix of a tube saturator
     constexpr auto driveId = "drive";
     constexpr auto driveName = "Drive";
-    constexpr auto driveDefault = 0.5f;
-    constexpr auto driveMin = 0.0f;
-    constexpr auto driveMax = 1.0f;
+    constexpr auto driveDefault = 0.0f;
+    constexpr auto driveMin = -15.0f;
+    constexpr auto driveMax = 30.0f;
 
-    // Deep: Adjusts the input gain + ratio of a compressor running below 500Hz
-    constexpr auto lowCompId = "lowcomp";
-    constexpr auto lowCompName = "lowComp";
-    constexpr auto lowCompDefault = 0.5f;
-    constexpr auto lowCompMin = 0.0f;
-    constexpr auto lowCompMax = 1.0f;
+    // Smack: Compressor running in series
+    constexpr auto crankId = "crank";
+    constexpr auto crankName = "Crank";
+    constexpr auto crankDefault = 0.5f;
+    constexpr auto crankMin = 0.0f;
+    constexpr auto crankMax = 1.0f;
 
-    // Bite: Adjusts the input gain + ratio of a compressor running above 500Hz
-    constexpr auto hiCompId = "hicomp";
-    constexpr auto hiCompName = "hiComp";
-    constexpr auto hiCompDefault = 0.5f;
-    constexpr auto hiCompMin = 0.0f;
-    constexpr auto hiCompMax = 1.0f;
+    // Pump: Compressor running in parallel
+    constexpr auto pumpId = "pump";
+    constexpr auto pumpName = "Pump";
+    constexpr auto pumpDefault = 0.5f;
+    constexpr auto pumpMin = 0.0f;
+    constexpr auto pumpMax = 1.0f;
 
-    // Bass: Low-shelf filter at the end of the chain
-    constexpr auto bassId = "bass";
-    constexpr auto bassName = "Bass";
-    constexpr auto bassDefault = 0.5f;
-    constexpr auto bassMin = 0.0f;
-    constexpr auto bassMax = 1.0f;
-
-    // Treble: High-shelf filter at the end of the chain
-    constexpr auto trebleId = "treble";
-    constexpr auto trebleName = "Treble";
-    constexpr auto trebleDefault = 0.5f;
-    constexpr auto trebleMin = 0.0f;
-    constexpr auto trebleMax = 1.0f;
+    // Tilt: Low-shelf + High-shelf equalizer
+    constexpr auto tiltId = "tilt";
+    constexpr auto tiltName = "Tilt";
+    constexpr auto tiltDefault = 0.5f;
+    constexpr auto tiltMin = 0.0f;
+    constexpr auto tiltMax = 1.0f;
 
     // Lo-Cut: Hi-pass filter at the end of the chain
     constexpr auto locutId = "locut";
@@ -130,10 +130,9 @@ public:
 private:
     juce::AudioProcessorValueTreeState::ParameterLayout createParams();
     
-    juce::AudioBuffer<float> lowCompBuffer, highCompBuffer;
+    juce::AudioBuffer<float> parallelBuffer;
     
     using IIRFilter = juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>, juce::dsp::IIR::Coefficients<float>>;
-    using LRFilter = juce::dsp::LinkwitzRileyFilter<float>;
     using Mix = juce::dsp::DryWetMixer<float>;
     
     // --- INTERNAL PARAMETER HANDLING ---
@@ -145,16 +144,12 @@ private:
     punk_dsp::Waveshaper outputClipper;
     
     // --- PREAMP PROCESSORS ---
-    punk_dsp::TubeModel lowSaturator, highSaturator;
-    punk_dsp::Compressor lowCompressor, highCompressor;
+    punk_dsp::TubeModel tube;
+    punk_dsp::Compressor smack, pump;
     
+    juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter, IIRFilter, IIRFilter> emphasisEQ;
     juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter, IIRFilter, IIRFilter> characterEq;
-    juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter> postEq;
-    
-    // Multiband compressors
-    float lowBandGain = 1.0f;
-    float highBandGain = 1.0f;
-    LRFilter lowPassFilter, highPassFilter;
+    juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter> postEq;  // Tilt + LoCut
     
     // --- FOLEYS METERS ---
     foleys::LevelMeterSource inputMeter, outputMeter;

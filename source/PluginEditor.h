@@ -37,11 +37,11 @@ private:
     
     // Sliders - Rotary knobs
     juce::Slider inputSlider, gateSlider, mixSlider, outputSlider;
-    juce::Slider characterSlider, driveSlider, lowCompSlider, hiCompSlider, bassSlider, trebleSlider, locutSlider;
+    juce::Slider characterSlider, emphSlider, driveSlider, crankSlider, pumpSlider, tiltSlider, locutSlider;
     
     // Attachments for linking sliders-parameters
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> inputAttachment, gateAttachment, mixAttachment, outputAttachment;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> characterAttachment, driveAttachment, lowCompAttachment, hiCompAttachment, bassAttachment, trebleAttachment, locutAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> characterAttachment, emphAttachment, driveAttachment, crankAttachment, pumpAttachment, tiltAttachment, locutAttachment;
         
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
 };

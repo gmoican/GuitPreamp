@@ -150,6 +150,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout GuitPreampProcessor::createP
                                                                       )
                           );
     
+    // Emphasis: List of different EQ-curves for pre-emphasis and post-emphasis
+    preampGroup->addChild(std::make_unique<juce::AudioParameterInt>(
+                                                                   Parameters::emphasisId,
+                                                                   Parameters::emphasisName,
+                                                                   Parameters::emphasisMin, Parameters::emphasisMax,
+                                                                   Parameters::emphasisDefault
+                                                                    )
+                          );
+
     // Drive: Adjust the input-gain and mix of a tube saturator
     preampGroup->addChild(std::make_unique<juce::AudioParameterFloat>(
                                                                       Parameters::driveId,
@@ -159,40 +168,30 @@ juce::AudioProcessorValueTreeState::ParameterLayout GuitPreampProcessor::createP
                                                                       )
                           );
     
-    // Low Comp / Deep: Compressor affecting frequencies below 500 Hz
+    // Smack: Compressor running in series
     preampGroup->addChild(std::make_unique<juce::AudioParameterFloat>(
-                                                                      Parameters::lowCompId,
-                                                                      Parameters::lowCompName,
-                                                                      juce::NormalisableRange<float>(Parameters::lowCompMin, Parameters::lowCompMax, 0.001f),
-                                                                      Parameters::lowCompDefault
+                                                                      Parameters::crankId,
+                                                                      Parameters::crankName,
+                                                                      juce::NormalisableRange<float>(Parameters::crankMin, Parameters::crankMax, 0.001f),
+                                                                      Parameters::crankDefault
                                                                       )
                           );
     
-    // Hi Comp / Bite: Compressor affecting frequencies above 500 Hz
+    // Pump: Compressor running in parallel
     preampGroup->addChild(std::make_unique<juce::AudioParameterFloat>(
-                                                                      Parameters::hiCompId,
-                                                                      Parameters::hiCompName,
-                                                                      juce::NormalisableRange<float>(Parameters::hiCompMin, Parameters::hiCompMax, 0.001f),
-                                                                      Parameters::hiCompDefault
+                                                                      Parameters::pumpId,
+                                                                      Parameters::pumpName,
+                                                                      juce::NormalisableRange<float>(Parameters::pumpMin, Parameters::pumpMax, 0.01f),
+                                                                      Parameters::pumpDefault
                                                                       )
                           );
     
-    // Bass: Low-shelf filter at the end of the chain
+    // Tilt: Low-shelf + High-shelf equalizer
     preampGroup->addChild(std::make_unique<juce::AudioParameterFloat>(
-                                                                      Parameters::bassId,
-                                                                      Parameters::bassName,
-                                                                      juce::NormalisableRange<float>(Parameters::bassMin, Parameters::bassMax, 0.01f),
-                                                                      Parameters::bassDefault
-                                                                      )
-                          
-                          );
-    
-    // Treble: High-shelf filter at the end of the chain
-    preampGroup->addChild(std::make_unique<juce::AudioParameterFloat>(
-                                                                      Parameters::trebleId,
-                                                                      Parameters::trebleName,
-                                                                      juce::NormalisableRange<float>(Parameters::trebleMin, Parameters::trebleMax, 0.01f),
-                                                                      Parameters::trebleDefault
+                                                                      Parameters::tiltId,
+                                                                      Parameters::tiltName,
+                                                                      juce::NormalisableRange<float>(Parameters::tiltMin, Parameters::tiltMax, 0.01f),
+                                                                      Parameters::tiltDefault
                                                                       )
                           );
     
@@ -226,54 +225,45 @@ void GuitPreampProcessor::updateParameters()
     // --- 2. Pream
     // Character
     const auto characterValue = apvts.getRawParameterValue(Parameters::characterId)->load();
-    const auto charLowGain = juce::jmap(characterValue, 1.f, 2.f);
-    const auto charMidGain = juce::jmap(characterValue, 1.f, 0.1f);
-    const auto charMidHiGain = juce::jmap(characterValue, 1.f, 1.8f);
-    const auto charHiGain = juce::jmap(characterValue, 1.f, 2.4f);
+    const auto charLowGain = juce::jmap(characterValue, 1.f, 0.7f);
+    const auto charBodyGain = juce::jmap(characterValue, 1.f, 0.4f);
+    const auto charThroatGain = juce::jmap(characterValue, 1.f, 1.8f);
+    const auto charAirGain = juce::jmap(characterValue, 1.f, 1.8f);
     
     double sampleRate = getSampleRate();
     
-    *characterEq.get<0>().state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 80, 0.5f, charLowGain);
-    *characterEq.get<1>().state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 500.f, 1.f, charMidGain);
-    *characterEq.get<2>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 680.f, 1.f, charMidHiGain);
-    *characterEq.get<3>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 3100.f, 1.f, charHiGain);
+    *characterEq.get<0>().state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 90, 0.8f, charLowGain);
+    *characterEq.get<1>().state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 200.f, 1.f, charBodyGain);
+    *characterEq.get<2>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 1250.f, 1.f, charThroatGain);
+    *characterEq.get<3>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 10000.f, 1.f, charAirGain);
+    
+    // Emphasis -> TODO: Experimentation
+    // const auto emph = apvts.getRawParameterValue(Parameters::emphasisId)->load();
+    // *emphasisEQ.get<0>.state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 90, 0.5f, emph);
     
     // Saturator
-    juce::NormalisableRange<float> lowDriveRange(0.5f, 4.0f);
-    lowDriveRange.setSkewForCentre(1.2f);
-    juce::NormalisableRange<float> highDriveRange(0.5f, 20.0f);
-    highDriveRange.setSkewForCentre(1.6f);
+    const auto driveValue = juce::Decibels::decibelsToGain( apvts.getRawParameterValue(Parameters::driveId)->load() );
+    tube.setDrive( driveValue );
     
-    const auto driveValue = apvts.getRawParameterValue(Parameters::driveId)->load();
-    lowSaturator.setDrive( lowDriveRange.convertFrom0to1(driveValue) );
-    highSaturator.setDrive( highDriveRange.convertFrom0to1(driveValue) );
+    // Smack Comp
+    const auto smackValue = apvts.getRawParameterValue(Parameters::crankId)->load();
+    smack.updateRatio( juce::jmap(smackValue, 2.f, 12.f) );
     
-    // Low Comp
-    const auto lowCompValue = apvts.getRawParameterValue(Parameters::lowCompId)->load();
-    lowBandGain = juce::jmap(lowCompValue, 1.0f, 5.f);
-    lowCompressor.updateRatio( juce::jmap(lowCompValue, 8.f, 20.f) );
-    lowCompressor.updateMakeUp( juce::jmap(lowCompValue, 1.f, -6.f) );
+    // Pump Comp
+    const auto pumpValue = apvts.getRawParameterValue(Parameters::pumpId)->load();
+    pump.updateMakeUp( juce::Decibels::gainToDecibels(pumpValue) );
     
-    // Hi Comp
-    const auto hiCompValue = apvts.getRawParameterValue(Parameters::hiCompId)->load();
-    highBandGain = juce::jmap(hiCompValue, 1.0f, 5.0f);
-    highCompressor.updateRatio( juce::jmap(hiCompValue, 8.f, 20.f) );
-    highCompressor.updateMakeUp( juce::jmap(hiCompValue, 1.0f, -6.f) );
-    
-    // Bass - Treble - LoCut
-    const auto bassValue = apvts.getRawParameterValue(Parameters::bassId)->load();
-    const auto bassGain = juce::mapToLog10(bassValue, 0.25f, 4.0f);
-        
-    const auto trebleValue = apvts.getRawParameterValue(Parameters::trebleId)->load();
-    const auto trebleGain = juce::mapToLog10(trebleValue, 0.2f, 5.0f);
+    // Tilt - LoCut
+    const auto tiltValue = apvts.getRawParameterValue(Parameters::tiltId)->load();
+    const auto bassGain = juce::mapToLog10(tiltValue, 4.0f, 0.25f);
+    const auto trebleGain = juce::mapToLog10(tiltValue, 0.25f, 4.0f);
     
     const auto locutValue = apvts.getRawParameterValue(Parameters::locutId)->load();
-    const auto locutFreq = juce::jmap(locutValue, 20.f, 90.f);
+    const auto locutFreq = juce::jmap(locutValue, 60.f, 150.f);
     
-    *postEq.get<0>().state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 150.f, 0.7f, bassGain);
-    *postEq.get<1>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 3500.f, 0.7f, trebleGain);
+    *postEq.get<0>().state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 600.f, 0.1f, bassGain);
+    *postEq.get<1>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 600.f, 0.1f, trebleGain);
     *postEq.get<2>().state = *juce::dsp::IIR::Coefficients<float>::makeFirstOrderHighPass(sampleRate, locutFreq);
-    
 }
 
 void GuitPreampProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
@@ -289,7 +279,7 @@ void GuitPreampProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     gate.updateRelease(30.f);
     gate.updateMix(90.f);
     
-    outputClipper.setOutGain(1.7f);
+    outputClipper.setOutGain(1.3f);
     
     dryWetMixer.prepare(spec);
     
@@ -298,45 +288,36 @@ void GuitPreampProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     characterEq.reset();
     *characterEq.get<4>().state = *juce::dsp::IIR::Coefficients<float>::makeLowPass(sampleRate, 12000.f);
     
-    // Drive
-    lowSaturator.setOutGain(1.7f);
-    lowSaturator.setHarmonicBalance(1.0f);
-    lowSaturator.setSagTime(100.0f);
-    highSaturator.setOutGain(1.7f);
-    highSaturator.setHarmonicBalance(0.8f);
-    highSaturator.setSagTime(50.0f);
+    // Emphasis EQ
+    emphasisEQ.prepare(spec);
+    emphasisEQ.reset();
     
-    // Bass + Treble + LoCut
+    // Drive
+    tube.setOutGain(2.0f);
+    tube.setHarmonicGain(0.25f);
+    tube.setHarmonicBalance(1.0f);
+    
+    // Tilt + LoCut
     postEq.prepare(spec);
     postEq.reset();
     
-    // Deep & Bite Compressors + Buffers and filters
-    lowCompressor.prepare(spec);
-    lowCompressor.updateThres(-38.0f);
-    lowCompressor.updateKnee(1.0f);
-    lowCompressor.updateAttack(0.8f);
-    lowCompressor.updateRelease(50.0f);
-    lowCompressor.updateFeedForward(false);
+    // Smack & Pump Compressors + Parallel buffer
+    smack.prepare(spec);
+    smack.updateThres(-30.0f);
+    smack.updateKnee(1.0f);
+    smack.updateAttack(15.0f);
+    smack.updateRelease(10.0f);
+    smack.updateFeedForward(true);
     
-    highCompressor.prepare(spec);
-    highCompressor.updateThres(-38.f);
-    highCompressor.updateKnee(1.f);
-    highCompressor.updateAttack(0.8f);
-    highCompressor.updateRelease(50.f);
-    highCompressor.updateFeedForward(false);
+    pump.prepare(spec);
+    pump.updateThres(-30.f);
+    pump.updateRatio(12.0f);
+    pump.updateKnee(1.f);
+    pump.updateAttack(30.0f);
+    pump.updateRelease(100.f);
+    pump.updateFeedForward(false);
     
-    // Prepare LR filters
-    lowPassFilter.prepare(spec);
-    lowPassFilter.setType(juce::dsp::LinkwitzRileyFilterType::lowpass);
-    lowPassFilter.setCutoffFrequency(500.f);
-    
-    highPassFilter.prepare(spec);
-    highPassFilter.setType(juce::dsp::LinkwitzRileyFilterType::highpass);
-    highPassFilter.setCutoffFrequency(500.f);
-    
-    // Allocate band buffers
-    lowCompBuffer.setSize(spec.numChannels, samplesPerBlock);
-    highCompBuffer.setSize(spec.numChannels, samplesPerBlock);
+    parallelBuffer.setSize(spec.numChannels, samplesPerBlock);
     
     // this prepares the meterSource to measure all output blocks and average over 100ms to allow smooth movements
     inputMeter.resize (getTotalNumOutputChannels(), (int) (sampleRate * 0.1 / samplesPerBlock));
@@ -405,39 +386,24 @@ void GuitPreampProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     // 2.1. Preamp - Character
     characterEq.process( juce::dsp::ProcessContextReplacing<float>(audioBlock) );
     
-    // 2.2.1. Copy input to band buffers and create audio blocks for DSP processing
+    // 2.4.2. Pump - Parallel compressor
     for (int ch = 0; ch < numChannels; ++ch)
-    {
-        lowCompBuffer.copyFrom(ch, 0, buffer, ch, 0, numSamples);
-        highCompBuffer.copyFrom(ch, 0, buffer, ch, 0, numSamples);
-    }
+        parallelBuffer.copyFrom(ch, 0, buffer, ch, 0, numSamples);
+
+    pump.process(parallelBuffer);
     
-    juce::dsp::AudioBlock<float> lowBlock(lowCompBuffer);
-    juce::dsp::AudioBlock<float> highBlock(highCompBuffer);
+    // 2.2. Preamp - Emphasis TODO: pre + post
+    // emphasisEQ.process( juce::dsp::ProcessContextReplacing<float>(audioBlock) );
     
-    juce::dsp::ProcessContextReplacing<float> lowContext(lowBlock);
-    juce::dsp::ProcessContextReplacing<float> highContext(highBlock);
+    // 2.3. Preamp - Drive
+    tube.processBuffer(buffer);
     
-    // 2.2.2. Filtering the buffers
-    lowPassFilter.process(lowContext);
-    highPassFilter.process(highContext);
+    // 2.4.1. Smack - Series compressor
+    smack.process(buffer);
     
-    // 2.3. Apply saturation and compression to each band
-    lowSaturator.processBuffer(lowCompBuffer);
-    lowCompBuffer.applyGain(lowBandGain);
-    lowCompressor.process(lowCompBuffer);
-    
-    highSaturator.processBuffer(highCompBuffer);
-    highCompBuffer.applyGain(highBandGain);
-    highCompressor.process(highCompBuffer);
-    
-    //2.4. Sum buffers together
-    buffer.clear();
+    //2.4.3. Sum parallel buffers together
     for (int ch = 0; ch < numChannels; ++ch)
-    {
-        buffer.addFrom(ch, 0, lowCompBuffer, ch, 0, numSamples);
-        buffer.addFrom(ch, 0, highCompBuffer, ch, 0, numSamples);
-    }
+        buffer.addFrom(ch, 0, parallelBuffer, ch, 0, numSamples);
     
     // 2.5. Preamp - Output EQ
     postEq.process( juce::dsp::ProcessContextReplacing<float>(audioBlock) );

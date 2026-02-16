@@ -116,6 +116,16 @@ PluginEditor::PluginEditor (GuitPreampProcessor& p)
     
     characterAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::characterId, characterSlider);
 
+    // Emphasis knob
+    emphSlider.setLookAndFeel(&imageLnF);
+    emphSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    emphSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    emphSlider.setRange(Parameters::emphasisMin, Parameters::emphasisMax, 1);
+    emphSlider.setValue(Parameters::emphasisDefault);
+    addAndMakeVisible(emphSlider);
+    
+    emphAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::emphasisId, emphSlider);
+    
     // Drive knob
     driveSlider.setLookAndFeel(&imageLnF);
     driveSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
@@ -126,45 +136,35 @@ PluginEditor::PluginEditor (GuitPreampProcessor& p)
     
     driveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::driveId, driveSlider);
 
-    // Low Comp / Deep knob
-    lowCompSlider.setLookAndFeel(&imageLnF);
-    lowCompSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    lowCompSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    lowCompSlider.setRange(Parameters::lowCompMin, Parameters::lowCompMax, 0.1);
-    lowCompSlider.setValue(Parameters::lowCompDefault);
-    addAndMakeVisible(lowCompSlider);
+    // Smack knob
+    crankSlider.setLookAndFeel(&imageLnF);
+    crankSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    crankSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    crankSlider.setRange(Parameters::crankMin, Parameters::crankMax, 0.01);
+    crankSlider.setValue(Parameters::crankDefault);
+    addAndMakeVisible(crankSlider);
     
-    lowCompAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::lowCompId, lowCompSlider);
+    crankAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::crankId, crankSlider);
     
-    // Hi Comp / Bite knob
-    hiCompSlider.setLookAndFeel(&imageLnF);
-    hiCompSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    hiCompSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    hiCompSlider.setRange(Parameters::hiCompMin, Parameters::hiCompMax, 0.01);
-    hiCompSlider.setValue(Parameters::hiCompDefault);
-    addAndMakeVisible(hiCompSlider);
+    // Pump knob
+    pumpSlider.setLookAndFeel(&imageLnF);
+    pumpSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    pumpSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    pumpSlider.setRange(Parameters::pumpMin, Parameters::pumpMax, 0.01);
+    pumpSlider.setValue(Parameters::pumpDefault);
+    addAndMakeVisible(pumpSlider);
     
-    hiCompAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::hiCompId, hiCompSlider);
-
-    // Bass knob
-    bassSlider.setLookAndFeel(&imageLnF);
-    bassSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    bassSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    bassSlider.setRange(Parameters::bassMin, Parameters::bassMax, 0.1);
-    bassSlider.setValue(Parameters::bassDefault);
-    addAndMakeVisible(bassSlider);
+    pumpAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::pumpId, pumpSlider);
     
-    bassAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::bassId, bassSlider);
+    // Tilt knob
+    tiltSlider.setLookAndFeel(&imageLnF);
+    tiltSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    tiltSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    tiltSlider.setRange(Parameters::tiltMin, Parameters::tiltMax, 0.01);
+    tiltSlider.setValue(Parameters::tiltDefault);
+    addAndMakeVisible(tiltSlider);
     
-    // Treble knob
-    trebleSlider.setLookAndFeel(&imageLnF);
-    trebleSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    trebleSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    trebleSlider.setRange(Parameters::trebleMin, Parameters::trebleMax, 0.1);
-    trebleSlider.setValue(Parameters::trebleDefault);
-    addAndMakeVisible(trebleSlider);
-    
-    trebleAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::trebleId, trebleSlider);
+    tiltAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, Parameters::tiltId, tiltSlider);
     
     // Lo-cut knob
     locutSlider.setLookAndFeel(&imageLnF);
@@ -236,11 +236,11 @@ void PluginEditor::resized()
     
     std::vector<KnobLayout> knobs = {
         { &characterSlider, 129 + 38, 275 + 38, 84 },
-        { &driveSlider, 223 + 38, 401 + 36, 84 },
-        { &lowCompSlider, 316 + 38, 275 + 38, 84 },
-        { &hiCompSlider, 410 + 38, 401 + 36, 84 },
-        { &bassSlider, 504 + 38, 275 + 38, 84 },
-        { &trebleSlider, 597 + 38, 401 + 36, 84 },
+        { &emphSlider, 223 + 38, 401 + 36, 84 },
+        { &driveSlider, 316 + 38, 275 + 38, 84 },
+        { &tiltSlider, 410 + 38, 401 + 36, 84 },
+        { &crankSlider, 504 + 38, 275 + 38, 84 },
+        { &pumpSlider, 597 + 38, 401 + 36, 84 },
         { &locutSlider, 665 + 19, 285 + 19, 49 }
     };
     
