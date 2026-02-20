@@ -147,8 +147,8 @@ private:
     punk_dsp::TubeModel tube;
     punk_dsp::Compressor smack, pump;
     
+    juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter, IIRFilter, IIRFilter, IIRFilter> characterEq;
     juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter, IIRFilter, IIRFilter> emphasisEQ;
-    juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter, IIRFilter, IIRFilter> characterEq;
     juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter> postEq;  // Tilt + LoCut
     
     // --- FOLEYS METERS ---

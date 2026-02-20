@@ -232,10 +232,10 @@ void GuitPreampProcessor::updateParameters()
     
     double sampleRate = getSampleRate();
     
-    *characterEq.get<0>().state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 90, 0.8f, charLowGain);
-    *characterEq.get<1>().state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 200.f, 1.f, charBodyGain);
-    *characterEq.get<2>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 1250.f, 1.f, charThroatGain);
-    *characterEq.get<3>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 10000.f, 1.f, charAirGain);
+    *characterEq.get<1>().state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 90, 0.8f, charLowGain);
+    *characterEq.get<2>().state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 200.f, 1.f, charBodyGain);
+    *characterEq.get<3>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 1250.f, 1.f, charThroatGain);
+    *characterEq.get<4>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 10000.f, 1.f, charAirGain);
     
     // Emphasis -> TODO: Experimentation
     // const auto emph = apvts.getRawParameterValue(Parameters::emphasisId)->load();
@@ -259,7 +259,7 @@ void GuitPreampProcessor::updateParameters()
     const auto trebleGain = juce::mapToLog10(tiltValue, 0.25f, 4.0f);
     
     const auto locutValue = apvts.getRawParameterValue(Parameters::locutId)->load();
-    const auto locutFreq = juce::jmap(locutValue, 60.f, 150.f);
+    const auto locutFreq = juce::jmap(locutValue, 60.f, 200.f);
     
     *postEq.get<0>().state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 600.f, 0.1f, bassGain);
     *postEq.get<1>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 600.f, 0.1f, trebleGain);
@@ -286,7 +286,8 @@ void GuitPreampProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     // Character EQ
     characterEq.prepare(spec);
     characterEq.reset();
-    *characterEq.get<4>().state = *juce::dsp::IIR::Coefficients<float>::makeLowPass(sampleRate, 12000.f);
+    *characterEq.get<0>().state = *juce::dsp::IIR::Coefficients<float>::makeFirstOrderHighPass(sampleRate, 60.f);
+    *characterEq.get<5>().state = *juce::dsp::IIR::Coefficients<float>::makeLowPass(sampleRate, 12000.f);
     
     // Emphasis EQ
     emphasisEQ.prepare(spec);
