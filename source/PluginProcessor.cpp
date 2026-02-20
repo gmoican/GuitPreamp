@@ -227,15 +227,15 @@ void GuitPreampProcessor::updateParameters()
     const auto characterValue = apvts.getRawParameterValue(Parameters::characterId)->load();
     const auto charLowGain = juce::jmap(characterValue, 1.f, 0.7f);
     const auto charBodyGain = juce::jmap(characterValue, 1.f, 0.4f);
-    const auto charThroatGain = juce::jmap(characterValue, 1.f, 1.8f);
-    const auto charAirGain = juce::jmap(characterValue, 1.f, 1.8f);
+    const auto charThroatGain = juce::jmap(characterValue, 1.f, 1.6f);
+    const auto charAirGain = juce::jmap(characterValue, 1.f, 1.4f);
     
     double sampleRate = getSampleRate();
     
     *characterEq.get<1>().state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 90, 0.8f, charLowGain);
     *characterEq.get<2>().state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 200.f, 1.f, charBodyGain);
     *characterEq.get<3>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 1250.f, 1.f, charThroatGain);
-    *characterEq.get<4>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 10000.f, 1.f, charAirGain);
+    *characterEq.get<4>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 4000.f, 1.f, charAirGain);
     
     // Emphasis -> TODO: Experimentation
     // const auto emph = apvts.getRawParameterValue(Parameters::emphasisId)->load();
