@@ -151,12 +151,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout GuitPreampProcessor::createP
                           );
     
     // Emphasis: List of different EQ-curves for pre-emphasis and post-emphasis
-    preampGroup->addChild(std::make_unique<juce::AudioParameterInt>(
-                                                                   Parameters::emphasisId,
-                                                                   Parameters::emphasisName,
-                                                                   Parameters::emphasisMin, Parameters::emphasisMax,
-                                                                   Parameters::emphasisDefault
-                                                                    )
+    preampGroup->addChild(std::make_unique<juce::AudioParameterFloat>(
+                                                                      Parameters::emphasisId,
+                                                                      Parameters::emphasisName,
+                                                                      juce::NormalisableRange<float>(Parameters::emphasisMin, Parameters::emphasisMax, 0.01f),
+                                                                      Parameters::emphasisDefault
+                                                                      )
                           );
 
     // Drive: Adjust the input-gain and mix of a tube saturator
@@ -223,23 +223,31 @@ void GuitPreampProcessor::updateParameters()
     outGain = juce::Decibels::decibelsToGain( apvts.getRawParameterValue(Parameters::outId)->load() );
     
     // --- 2. Pream
-    // Character
+    // Character - TODO: Fine tuning
+    juce::NormalisableRange<float> charBodyFreqRange(150.0f, 400.0f);
+    charBodyFreqRange.setSkewForCentre(200.0f);
+    juce::NormalisableRange<float> charThroatFreqRange(720.0f, 1500.0f);
+    charThroatFreqRange.setSkewForCentre(1250.0f);
+    juce::NormalisableRange<float> charAirFreqRange(2000.0f, 10000.0f);
+    charAirFreqRange.setSkewForCentre(4000.0f);
+    
     const auto characterValue = apvts.getRawParameterValue(Parameters::characterId)->load();
-    const auto charLowGain = juce::jmap(characterValue, 1.f, 0.7f);
-    const auto charBodyGain = juce::jmap(characterValue, 1.f, 0.4f);
-    const auto charThroatGain = juce::jmap(characterValue, 1.f, 1.6f);
-    const auto charAirGain = juce::jmap(characterValue, 1.f, 1.4f);
+    const auto charBodyFreq = charBodyFreqRange.convertFrom0to1(characterValue);
+    const auto charThroatFreq = charThroatFreqRange.convertFrom0to1(characterValue);
+    const auto charAirFreq = charAirFreqRange.convertFrom0to1(characterValue);
+    
+    const auto emphasisValue = apvts.getRawParameterValue(Parameters::emphasisId)->load();
+    const auto charLowGain = juce::jmap(emphasisValue, 0.8f, 1.3f);
+    const auto charBodyGain = juce::jmap(emphasisValue, 1.f, 0.4f);
+    const auto charThroatGain = juce::jmap(emphasisValue, 1.f, 1.6f);
+    const auto charAirGain = juce::jmap(emphasisValue, 1.f, 1.4f);
     
     double sampleRate = getSampleRate();
     
     *characterEq.get<1>().state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 90, 0.8f, charLowGain);
-    *characterEq.get<2>().state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 200.f, 1.f, charBodyGain);
-    *characterEq.get<3>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 1250.f, 1.f, charThroatGain);
-    *characterEq.get<4>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 4000.f, 1.f, charAirGain);
-    
-    // Emphasis -> TODO: Experimentation
-    // const auto emph = apvts.getRawParameterValue(Parameters::emphasisId)->load();
-    // *emphasisEQ.get<0>.state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 90, 0.5f, emph);
+    *characterEq.get<2>().state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, charBodyFreq, 1.f, charBodyGain);
+    *characterEq.get<3>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, charThroatFreq, 1.f, charThroatGain);
+    *characterEq.get<4>().state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, charAirFreq, 1.f, charAirGain);
     
     // Saturator
     const auto driveValue = juce::Decibels::decibelsToGain( apvts.getRawParameterValue(Parameters::driveId)->load() );
@@ -248,6 +256,7 @@ void GuitPreampProcessor::updateParameters()
     // Smack Comp
     const auto smackValue = apvts.getRawParameterValue(Parameters::crankId)->load();
     smack.updateRatio( juce::jmap(smackValue, 2.f, 12.f) );
+    smack.updateMakeUp( juce::jmap(smackValue, 0.f, 6.f) );
     
     // Pump Comp
     const auto pumpValue = apvts.getRawParameterValue(Parameters::pumpId)->load();
@@ -288,10 +297,6 @@ void GuitPreampProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     characterEq.reset();
     *characterEq.get<0>().state = *juce::dsp::IIR::Coefficients<float>::makeFirstOrderHighPass(sampleRate, 60.f);
     *characterEq.get<5>().state = *juce::dsp::IIR::Coefficients<float>::makeLowPass(sampleRate, 12000.f);
-    
-    // Emphasis EQ
-    emphasisEQ.prepare(spec);
-    emphasisEQ.reset();
     
     // Drive
     tube.setOutGain(2.0f);
@@ -392,9 +397,6 @@ void GuitPreampProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         parallelBuffer.copyFrom(ch, 0, buffer, ch, 0, numSamples);
 
     pump.process(parallelBuffer);
-    
-    // 2.2. Preamp - Emphasis TODO: pre + post
-    // emphasisEQ.process( juce::dsp::ProcessContextReplacing<float>(audioBlock) );
     
     // 2.3. Preamp - Drive
     tube.processBuffer(buffer);

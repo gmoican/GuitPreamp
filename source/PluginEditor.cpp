@@ -110,7 +110,7 @@ PluginEditor::PluginEditor (GuitPreampProcessor& p)
     characterSlider.setLookAndFeel(&imageLnF);
     characterSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     characterSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    characterSlider.setRange(Parameters::characterMin, Parameters::characterMax, 0.1);
+    characterSlider.setRange(Parameters::characterMin, Parameters::characterMax, 0.01);
     characterSlider.setValue(Parameters::characterDefault);
     addAndMakeVisible(characterSlider);
     
@@ -120,7 +120,7 @@ PluginEditor::PluginEditor (GuitPreampProcessor& p)
     emphSlider.setLookAndFeel(&imageLnF);
     emphSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     emphSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    emphSlider.setRange(Parameters::emphasisMin, Parameters::emphasisMax, 1);
+    emphSlider.setRange(Parameters::emphasisMin, Parameters::emphasisMax, 0.01);
     emphSlider.setValue(Parameters::emphasisDefault);
     addAndMakeVisible(emphSlider);
     

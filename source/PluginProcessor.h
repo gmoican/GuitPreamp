@@ -36,19 +36,19 @@ namespace Parameters
     constexpr auto outMax = 24.0f;
 
     // ====== PROCESSOR PARAMETERS ===========
-    // Character - One-knob for adjusting the input eq-curve
+    // Character - Adjusts the frequencies of the input eq filters
     constexpr auto characterId = "character";
     constexpr auto characterName = "Character";
     constexpr auto characterDefault = 0.5f;
     constexpr auto characterMin = 0.0f;
     constexpr auto characterMax = 1.0f;
 
-    // Emphasis: List of different EQ-curves for pre-emphasis and post-emphasis
+    // Emphasis: Adjusts the gain factors of the input eq filters
     constexpr auto emphasisId = "emphasis";
     constexpr auto emphasisName = "Emphasis";
-    constexpr auto emphasisDefault = 0;
-    constexpr auto emphasisMin = 0;
-    constexpr auto emphasisMax = 9;
+    constexpr auto emphasisDefault = 0.5f;
+    constexpr auto emphasisMin = 0.0f;
+    constexpr auto emphasisMax = 1.0f;
 
     // Drive: Adjust the input-gain and mix of a tube saturator
     constexpr auto driveId = "drive";
@@ -148,7 +148,6 @@ private:
     punk_dsp::Compressor smack, pump;
     
     juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter, IIRFilter, IIRFilter, IIRFilter> characterEq;
-    juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter, IIRFilter, IIRFilter> emphasisEQ;
     juce::dsp::ProcessorChain<IIRFilter, IIRFilter, IIRFilter> postEq;  // Tilt + LoCut
     
     // --- FOLEYS METERS ---
