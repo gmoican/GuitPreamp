@@ -18,38 +18,45 @@ The signal flow is as follows:
     - Attack: 100ms.
     - Release: 30ms.
     - Mix: 90% _(if it is set to 100% the gate is very hard)_.
-3. Character:
-    - Implements a *magic* EQ curve. Experimenting with it...
-4. Emphasis:
-    - Implements different EQ-curves for pre-emphasis and post-emphasis.
-5. Drive: Adjust input-drive level for a [tube emulation](https://github.com/gmoican/TubeModel).
-6. Crank:
-    - Compressor running in series.
-    - Adjust input-gain and ratio for multi-band compressors.
+3. Character + Emphasis:
+    - Dramatic EQ-adjustments to shape the guitar sound before distortion.
+    - _Character_ adjusts the center frequencies of the filters.
+    - _Emphasis_ adjusts the intensity of these filters.
+4. Drive: Adjusts input-drive level for a [tube emulation](https://github.com/gmoican/TubeModel).
+5. Smash:
+    - Compressor running in series after the drive.
+    - Adjusts ratio from 2:1 up to 12:1. Makeup gain is also adjusted to maintain the same output level.
     - Fixed values:
-        - Threshold: -38dB.
-        - Attack: 10ms.
-        - Release: 80ms.
-        - Feedback topology.
-7. Pump:
-    - Compressor running in parallel.
-    - Adjust input-gain and ratio for multi-band compressors.
+        - Threshold: -30dB.
+        - Knee range: 1dB.
+        - Attack: 15ms.
+        - Release: 10ms.
+        - Feed-forward topology.
+6. Pump:
+    - Compressor running in parallel, the input signal comes after the _character+emphasis_ processing.
+    - Adjusts the output level of the compressor from muted up to unity gain.
     - Fixed values:
-        - Threshold: -38dB.
-        - Attack: 10ms.
-        - Release: 80ms.
+        - Threshold: -30dB.
+        - Ratio: 12:1.
+        - Knee range: 1dB.
+        - Attack: 30ms.
+        - Release: 100ms.
         - Feedback topology.
-8. Tilt:
-    - Implements a tilt-EQ.
-9. LoCut:
-    - Bass: Low-shelf filter of ±12dB @ 150Hz.
-    - Treble: High-shelf filter of ±15dB @ 3500Hz.
+7. Tilt + LoCut:
+    - Tilt:
+        - Low-shelf filter of ∓12dB @ 600Hz.
+        - High-shelf filter of ±12dB @ 600Hz.
     - LoCut: Hi-Pass-Filter with low-cut frequency ranging from 20Hz to 90Hz.
-10. Clipper (_TanH_ waveshaping function).
-11. Mix control.
-12. Output Gain:
+8. Clipper (_TanH_ waveshaping function).
+9. Mix control.
+10. Output Gain:
     - From -24 to +24dB.
 
 ## Actual state of this repository
-This project is in a very early state, come back in a month or so to check the progress...
+For the time being, I consider this project to be finished. I recognize that some aspects could be improved or customized for a more niche effect, but I prefer to learn more about other topics and revisit this plugin in a distant future.
 
+If you want to mess with the code and work on top of my plugin, here are some details that could be looked after:
+* **DSP**:
+    * `Drive` is currently running my [tube emulation](https://github.com/gmoican/TubeModel). It'd be fun to experiment with other distortion approaches.
+* **GUI**:
+    * My knobs are so damn ugly... 
