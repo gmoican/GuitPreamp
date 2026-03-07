@@ -6,8 +6,6 @@
 ## Introduction
 This is a VST3/AU guitar preamp plugin made with [JUCE](https://juce.com/). My goal is blending together ideas and concepts from multiple guitar preamps effects into one single processor.
 
-**--- THERE WILL BE A VIDEO LINK HERE WHEN THE DEMO IS READY ---**
-
 ## Inner Processing
 The signal flow is as follows:
 1. Input Gain:
